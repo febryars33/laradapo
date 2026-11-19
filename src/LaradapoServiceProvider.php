@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Snairbef\Laradapo;
 
 use Illuminate\Http\Client\Factory;
+use Snairbef\Laradapo\Commands\Sync;
 use Snairbef\Laradapo\Contracts\Transport;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -16,7 +17,7 @@ final class LaradapoServiceProvider extends PackageServiceProvider
         $package
             ->name('laradapo')
             ->hasConfigFile('dapodik')
-            ->hasCommand(\Snairbef\Laradapo\Commands\Sync::class)
+            ->hasCommand(Sync::class)
             ->hasMigrations([
                 'create_dapodik_schools_table',
                 'create_dapodik_staff_table',

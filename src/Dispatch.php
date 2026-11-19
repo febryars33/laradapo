@@ -8,6 +8,7 @@ use Illuminate\Foundation\Bus\PendingDispatch;
 use Snairbef\Laradapo\Jobs\Sync\Groups;
 use Snairbef\Laradapo\Jobs\Sync\Schools;
 use Snairbef\Laradapo\Jobs\Sync\Staff;
+use Snairbef\Laradapo\Jobs\Sync\Students;
 
 final readonly class Dispatch
 {
@@ -31,15 +32,15 @@ final readonly class Dispatch
     }
 
     public function students(): PendingDispatch
-{
-    return \Snairbef\Laradapo\Jobs\Sync\Students::dispatch()->onQueue($this->queue);
-}
+    {
+        return Students::dispatch()->onQueue($this->queue);
+    }
 
-public function all(): void
-{
-    $this->schools();
-    $this->staff();
-    $this->groups();
-    $this->students();
-}
+    public function all(): void
+    {
+        $this->schools();
+        $this->staff();
+        $this->groups();
+        $this->students();
+    }
 }
