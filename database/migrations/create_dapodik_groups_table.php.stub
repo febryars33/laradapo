@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $prefix = (string) config('dapodik.prefix', 'dapodik_');
+
+        Schema::create($prefix.'groups', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('uuid')->unique();
+            $table->uuid('staff')->nullable()->index();
+            $table->uuid('space')->nullable()->index();
+            $table->string('name');
+            $table->smallInteger('grade')->nullable()->index();
+            $table->string('type', 50)->nullable()->index();
+            $table->string('semester', 10)->nullable()->index();
+            $table->boolean('moving')->default(false);
+            $table->boolean('synced')->default(false);
+            $table->jsonb('attributes')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        $prefix = (string) config('dapodik.prefix', 'dapodik_');
+
+        Schema::dropIfExists($prefix.'groups');
+    }
+};

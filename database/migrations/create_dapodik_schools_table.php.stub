@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $prefix = (string) config('dapodik.prefix', 'dapodik_');
+
+        Schema::create($prefix.'schools', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('uuid')->unique();
+            $table->string('npsn', 20)->unique();
+            $table->string('nss', 30)->nullable();
+            $table->string('name');
+            $table->string('level', 30)->nullable();
+            $table->string('status', 30)->nullable();
+            $table->string('phone', 30)->nullable();
+            $table->string('email')->nullable();
+            $table->string('website')->nullable();
+            $table->boolean('sks')->default(false);
+            $table->boolean('synced')->default(false);
+            $table->jsonb('attributes')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        $prefix = (string) config('dapodik.prefix', 'dapodik_');
+
+        Schema::dropIfExists($prefix.'schools');
+    }
+};

@@ -1,12 +1,14 @@
 <?php
 
-namespace VendorName\Skeleton\Commands;
+declare(strict_types=1);
+
+namespace Snairbef\Laradapo\Commands;
 
 use Illuminate\Console\Command;
 
-class SkeletonCommand extends Command
+class LaradapoCommand extends Command
 {
-    public $signature = 'skeleton';
+    public $signature = 'laradapo';
 
     public $description = 'My command';
 

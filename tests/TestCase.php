@@ -1,10 +1,12 @@
 <?php
 
-namespace VendorName\Skeleton\Tests;
+declare(strict_types=1);
+
+namespace Snairbef\Laradapo\Tests;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Orchestra\Testbench\TestCase as Orchestra;
-use VendorName\Skeleton\SkeletonServiceProvider;
+use Snairbef\Laradapo\LaradapoServiceProvider;
 
 class TestCase extends Orchestra
 {
@@ -13,25 +15,34 @@ class TestCase extends Orchestra
         parent::setUp();
 
         Factory::guessFactoryNamesUsing(
-            fn (string $modelName) => 'VendorName\\Skeleton\\Database\\Factories\\'.class_basename($modelName).'Factory'
+            fn (string $modelName) => 'Snairbef\\Laradapo\\Database\\Factories\\'.class_basename($modelName).'Factory'
         );
     }
 
-    protected function getPackageProviders($app)
+    protected function getPackageProviders($app): array
     {
         return [
-            SkeletonServiceProvider::class,
+            LaradapoServiceProvider::class,
         ];
     }
 
-    public function getEnvironmentSetUp($app)
+    protected function defineDatabaseMigrations(): void
     {
-        config()->set('database.default', 'testing');
+        $migrations = [
+            __DIR__.'/../database/migrations/create_dapodik_schools_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_staff_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_accounts_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_rooms_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_groups_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_courses_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_lessons_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_members_table.php.stub',
+            __DIR__.'/../database/migrations/create_dapodik_students_table.php.stub',
+        ];
 
-        /*
-         foreach (\Illuminate\Support\Facades\File::allFiles(__DIR__ . '/../database/migrations') as $migration) {
-            (include $migration->getRealPath())->up();
-         }
-         */
+        foreach ($migrations as $path) {
+            $migration = include $path;
+            $migration->up();
+        }
     }
 }
