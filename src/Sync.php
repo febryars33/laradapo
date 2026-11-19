@@ -27,22 +27,22 @@ final readonly class Sync
     }
 
     public function students(): int
-{
-    return (new \Snairbef\Laradapo\Actions\Sync\Students($this->transport))->execute();
-}
+    {
+        return (new Students($this->transport))->execute();
+    }
 
-/**
- * @return array<string, int>
- */
-public function all(): array
-{
-    return [
-        'schools' => $this->schools(),
-        'staff' => $this->staff(),
-        'groups' => $this->groups(),
-        'students' => $this->students(),
-    ];
-}
+    /**
+     * @return array<string, int>
+     */
+    public function all(): array
+    {
+        return [
+            'schools' => $this->schools(),
+            'staff' => $this->staff(),
+            'groups' => $this->groups(),
+            'students' => $this->students(),
+        ];
+    }
 
     public function groups(): int
     {

@@ -8,8 +8,10 @@ use Illuminate\Support\Collection;
 use Snairbef\Laradapo\Contracts\Transport;
 use Snairbef\Laradapo\Data\Group;
 use Snairbef\Laradapo\Data\Staff;
+use Snairbef\Laradapo\Data\Student;
 use Snairbef\Laradapo\Resources\Groups;
 use Snairbef\Laradapo\Resources\Schools;
+use Snairbef\Laradapo\Resources\Students;
 
 final readonly class Laradapo
 {
@@ -32,12 +34,12 @@ final readonly class Laradapo
     }
 
     /**
- * @return \Illuminate\Support\Collection<int, \Snairbef\Laradapo\Data\Student>
- */
-public function students(): \Illuminate\Support\Collection
-{
-    return (new \Snairbef\Laradapo\Resources\Students($this->transport))->get();
-}
+     * @return Collection<int, Student>
+     */
+    public function students(): Collection
+    {
+        return (new Students($this->transport))->get();
+    }
 
     /**
      * @return Collection<int, Group>
