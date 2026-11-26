@@ -20,6 +20,8 @@ final readonly class Client implements Transport
     ) {}
 
     /**
+     * Send a GET request to a Dapodik endpoint.
+     *
      * @param  array<string, scalar|null>  $query
      * @return array<string, mixed>
      */

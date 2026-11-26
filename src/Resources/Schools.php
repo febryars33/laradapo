@@ -7,43 +7,49 @@ namespace Snairbef\Laradapo\Resources;
 use Illuminate\Support\Collection;
 use Snairbef\Laradapo\Contracts\Transport;
 use Snairbef\Laradapo\Data\School;
-use Snairbef\Laradapo\Exceptions\LaradapoException;
+use Snairbef\Laradapo\Support\Normalize;
 
 final readonly class Schools
 {
-    private const ENDPOINT = '/WebService/getSekolah';
-
-    public function __construct(
-        private Transport $transport,
-    ) {}
+    /**
+     * HTTP transport contract.
+     */
+    private Transport $transport;
 
     /**
+     * Create a new Schools resource fetcher.
+     */
+    public function __construct(Transport $transport)
+    {
+        $this->transport = $transport;
+    }
+
+    /**
+     * Fetch and normalize school DTOs from Dapodik Web Service.
+     *
      * @return Collection<int, School>
      */
     public function get(): Collection
     {
-        $payload = $this->transport->get(self::ENDPOINT);
-        $rows = $payload['rows'] ?? null;
+        $response = $this->transport->get('/WebService/getSekolah');
+        $rows = $response['rows'] ?? [];
 
         if (! is_array($rows) || $rows === []) {
             return collect();
         }
 
-        /** @var array<int, array<string, mixed>> $items */
+        /** @var list<mixed> $items */
         $items = array_is_list($rows) ? $rows : [$rows];
 
-        return collect($items)->map(function (mixed $row): School {
-            if (! is_array($row)) {
-                throw LaradapoException::invalid(self::ENDPOINT, 'Each school entry must be a JSON object.');
-            }
-
-            /** @var array<string, mixed> $row */
-            return School::from($row);
-        });
-    }
-
-    public function first(): ?School
-    {
-        return $this->get()->first();
+        return collect($items)
+            ->filter(static fn (mixed $row): bool => is_array($row) && Normalize::text($row['sekolah_id'] ?? null) !== null)
+            ->map(
+                /**
+                 * @param  array<string, mixed>  $row
+                 */
+                static fn (array $row): ?School => School::fromArray($row),
+            )
+            ->filter()
+            ->values();
     }
 }

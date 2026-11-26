@@ -8,28 +8,44 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
     public function up(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
 
-        Schema::create($prefix.'schools', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('uuid')->unique();
+        Schema::create($prefix.'schools', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
             $table->string('npsn', 20)->unique();
             $table->string('nss', 30)->nullable();
             $table->string('name');
             $table->string('level', 30)->nullable();
             $table->string('status', 30)->nullable();
+            $table->string('address')->nullable();
+            $table->string('postal_code', 15)->nullable();
+            $table->string('region_code', 30)->nullable();
             $table->string('phone', 30)->nullable();
+            $table->string('fax', 30)->nullable();
             $table->string('email')->nullable();
             $table->string('website')->nullable();
             $table->boolean('sks')->default(false);
+            $table->string('latitude', 40)->nullable();
+            $table->string('longitude', 40)->nullable();
             $table->boolean('synced')->default(false);
+            $table->jsonb('meta')->nullable();
             $table->jsonb('attributes')->nullable();
             $table->timestamps();
         });
     }
 
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
     public function down(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');

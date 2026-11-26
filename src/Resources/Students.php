@@ -11,11 +11,22 @@ use Snairbef\Laradapo\Support\Normalize;
 
 final readonly class Students
 {
-    public function __construct(
-        private Transport $transport,
-    ) {}
+    /**
+     * HTTP transport contract.
+     */
+    private Transport $transport;
 
     /**
+     * Create a new Students resource fetcher.
+     */
+    public function __construct(Transport $transport)
+    {
+        $this->transport = $transport;
+    }
+
+    /**
+     * Fetch and deduplicate Student DTOs from Dapodik getPesertaDidik endpoint.
+     *
      * @return Collection<int, Student>
      */
     public function get(): Collection
@@ -23,18 +34,25 @@ final readonly class Students
         $response = $this->transport->get('/WebService/getPesertaDidik');
         $rows = $response['rows'] ?? [];
 
-        if (! is_array($rows)) {
+        if (! is_array($rows) || $rows === []) {
             return collect();
         }
 
-        if (isset($rows['peserta_didik_id']) || isset($rows['registrasi_id'])) {
-            $rows = [$rows];
+        $items = array_is_list($rows) ? $rows : [$rows];
+        $deduplicated = [];
+
+        foreach ($items as $row) {
+            if (! is_array($row) || Normalize::text($row['peserta_didik_id'] ?? null) === null) {
+                continue;
+            }
+
+            $dto = Student::fromArray($row);
+
+            if ($dto !== null) {
+                $deduplicated[$dto->id] = $dto;
+            }
         }
 
-        return collect($rows)
-            ->filter(static fn (mixed $row): bool => is_array($row) && Normalize::text($row['peserta_didik_id'] ?? null) !== null)
-            ->map(static fn (array $row): Student => Student::fromArray($row))
-            ->unique(static fn (Student $student): string => $student->uuid)
-            ->values();
+        return collect(array_values($deduplicated));
     }
 }

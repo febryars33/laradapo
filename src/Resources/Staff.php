@@ -6,54 +6,53 @@ namespace Snairbef\Laradapo\Resources;
 
 use Illuminate\Support\Collection;
 use Snairbef\Laradapo\Contracts\Transport;
-use Snairbef\Laradapo\Data\Staff as StaffData;
+use Snairbef\Laradapo\Data\Staff as DataStaff;
 use Snairbef\Laradapo\Support\Normalize;
 
 final readonly class Staff
 {
-    public function __construct(
-        private Transport $transport,
-    ) {}
+    /**
+     * HTTP transport contract.
+     */
+    private Transport $transport;
 
     /**
-     * @return Collection<int, StaffData>
+     * Create a new Staff resource fetcher.
+     */
+    public function __construct(Transport $transport)
+    {
+        $this->transport = $transport;
+    }
+
+    /**
+     * Fetch and deduplicate Staff DTOs from Dapodik getGtk endpoint.
+     *
+     * @return Collection<int, Staff>
      */
     public function get(): Collection
     {
-        $response = $this->transport->get('/WebService/getPengguna');
+        $response = $this->transport->get('/WebService/getGtk');
         $rows = $response['rows'] ?? [];
 
-        if (! is_array($rows)) {
+        if (! is_array($rows) || $rows === []) {
             return collect();
         }
 
-        if (isset($rows['pengguna_id'])) {
-            $rows = [$rows];
+        $items = array_is_list($rows) ? $rows : [$rows];
+        $deduplicated = [];
+
+        foreach ($items as $row) {
+            if (! is_array($row) || Normalize::text($row['ptk_id'] ?? null) === null) {
+                continue;
+            }
+
+            $dto = DataStaff::fromArray($row);
+
+            if ($dto !== null) {
+                $deduplicated[$dto->id] = $dto;
+            }
         }
 
-        /** @var array<string, list<array<string, mixed>>> $grouped */
-        $grouped = [];
-
-        foreach ($rows as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-
-            if (Normalize::text($row['peserta_didik_id'] ?? null) !== null) {
-                continue;
-            }
-
-            $key = Normalize::text($row['ptk_id'] ?? null) ?? Normalize::text($row['pengguna_id'] ?? null);
-
-            if ($key === null) {
-                continue;
-            }
-
-            $grouped[$key][] = $row;
-        }
-
-        return collect($grouped)
-            ->map(fn (array $items, string $uuid): StaffData => StaffData::fromRows($uuid, $items))
-            ->values();
+        return collect(array_values($deduplicated));
     }
 }

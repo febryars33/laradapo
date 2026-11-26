@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Snairbef\Laradapo;
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory;
 use Snairbef\Laradapo\Commands\Sync;
 use Snairbef\Laradapo\Contracts\Transport;
@@ -12,30 +13,41 @@ use Spatie\LaravelPackageTools\PackageServiceProvider;
 
 final class LaradapoServiceProvider extends PackageServiceProvider
 {
+    /**
+     * Configure package details, config file, commands, and migrations.
+     */
     public function configurePackage(Package $package): void
     {
         $package
             ->name('laradapo')
-            ->hasConfigFile('dapodik')
+            ->hasConfigFile('laradapo')
             ->hasCommand(Sync::class)
             ->hasMigrations([
                 'create_dapodik_schools_table',
                 'create_dapodik_staff_table',
                 'create_dapodik_accounts_table',
                 'create_dapodik_rooms_table',
-                'create_dapodik_groups_table',
-                'create_dapodik_courses_table',
-                'create_dapodik_lessons_table',
-                'create_dapodik_members_table',
+                'create_dapodik_groups_tables',
                 'create_dapodik_students_table',
             ]);
     }
 
+    /**
+     * Register package bindings into the service container.
+     */
     public function packageRegistered(): void
     {
-        $this->app->singleton(Transport::class, function ($app): Client {
+        /**
+         * Transport client singleton binding.
+         */
+        $this->app->singleton(Transport::class, static function (Application $app): Client {
             /** @var array{host?: string, token?: string, npsn?: string, timeout?: int} $config */
-            $config = $app['config']->get('laradapo', []);
+            $config = $app['config']->get('dapodik');
+
+            if (! is_array($config) || $config === []) {
+                /** @var array{host?: string, token?: string, npsn?: string, timeout?: int} $config */
+                $config = $app['config']->get('laradapo', []);
+            }
 
             return new Client(
                 http: $app->make(Factory::class),
@@ -46,14 +58,18 @@ final class LaradapoServiceProvider extends PackageServiceProvider
             );
         });
 
-        // Daftarkan ke kelas utama Laradapo::class
-        $this->app->singleton(Laradapo::class, function ($app): Laradapo {
-            $queue = (string) $app['config']->get('laradapo.queue', 'default');
-
+        /**
+         * Core Laradapo SDK instance singleton binding.
+         */
+        $this->app->singleton(Laradapo::class, static function (Application $app): Laradapo {
             return new Laradapo(
                 transport: $app->make(Transport::class),
-                queue: $queue,
             );
         });
+
+        /**
+         * String container alias used by the Laradapo facade accessor.
+         */
+        $this->app->alias(Laradapo::class, 'laradapo');
     }
 }

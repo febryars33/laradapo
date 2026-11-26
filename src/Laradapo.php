@@ -4,58 +4,90 @@ declare(strict_types=1);
 
 namespace Snairbef\Laradapo;
 
-use Illuminate\Support\Collection;
 use Snairbef\Laradapo\Contracts\Transport;
-use Snairbef\Laradapo\Data\Group;
-use Snairbef\Laradapo\Data\Staff;
-use Snairbef\Laradapo\Data\Student;
+use Snairbef\Laradapo\Resources\Accounts;
 use Snairbef\Laradapo\Resources\Groups;
+use Snairbef\Laradapo\Resources\Rooms;
 use Snairbef\Laradapo\Resources\Schools;
+use Snairbef\Laradapo\Resources\Staff;
 use Snairbef\Laradapo\Resources\Students;
 
 final readonly class Laradapo
 {
-    public function __construct(
-        private Transport $transport,
-        private string $queue = 'default',
-    ) {}
+    /**
+     * HTTP transport contract.
+     */
+    private Transport $transport;
 
+    /**
+     * Create a new Laradapo SDK entry point.
+     */
+    public function __construct(Transport $transport)
+    {
+        $this->transport = $transport;
+    }
+
+    /**
+     * Access the school resource fetcher.
+     */
     public function schools(): Schools
     {
         return new Schools($this->transport);
     }
 
     /**
-     * @return Collection<int, Staff>
+     * Access the rooms resource fetcher.
      */
-    public function staff(): Collection
+    public function rooms(): Rooms
     {
-        return (new Resources\Staff($this->transport))->get();
+        return new Rooms($this->transport);
     }
 
     /**
-     * @return Collection<int, Student>
+     * Access the GTK staff resource fetcher.
      */
-    public function students(): Collection
+    public function staff(): Staff
     {
-        return (new Students($this->transport))->get();
+        return new Staff($this->transport);
     }
 
     /**
-     * @return Collection<int, Group>
+     * Access the students resource fetcher.
      */
-    public function groups(): Collection
+    public function students(): Students
     {
-        return (new Groups($this->transport))->get();
+        return new Students($this->transport);
     }
 
+    /**
+     * Access the study groups resource fetcher.
+     */
+    public function groups(): Groups
+    {
+        return new Groups($this->transport);
+    }
+
+    /**
+     * Access the Dapodik accounts resource fetcher.
+     */
+    public function accounts(): Accounts
+    {
+        return new Accounts($this->transport);
+    }
+
+    /**
+     * Access synchronous sync runner.
+     */
     public function sync(): Sync
     {
         return new Sync($this->transport);
     }
 
+    /**
+     * Access queue dispatcher.
+     */
     public function dispatch(): Dispatch
     {
-        return new Dispatch((string) config('dapodik.queue', 'default'));
+        return new Dispatch;
     }
 }

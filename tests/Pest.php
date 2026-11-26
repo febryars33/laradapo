@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Snairbef\Laradapo\Tests\TestCase;
 
-uses(TestCase::class)->in(__DIR__);
-uses(RefreshDatabase::class)->in('Feature');
+uses(TestCase::class)->in('Feature', 'Unit');

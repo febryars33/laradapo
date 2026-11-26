@@ -9,120 +9,213 @@ use Snairbef\Laradapo\Support\Normalize;
 final readonly class Group
 {
     /**
-     * @param  list<Member>  $members
-     * @param  list<Lesson>  $lessons
-     * @param  list<Course>  $courses
-     * @param  array<string, mixed>  $attributes
+     * Group UUID from Dapodik (rombongan_belajar_id).
      */
-    public function __construct(
-        public string $uuid,
-        public ?string $staff,
-        public ?Room $room,
-        public string $name,
-        public ?int $grade,
-        public ?string $type,
-        public ?string $semester,
-        public bool $moving,
-        public bool $synced,
-        public array $members = [],
-        public array $lessons = [],
-        public array $courses = [],
-        public array $attributes = [],
-    ) {}
+    public string $id;
 
     /**
+     * Homeroom teacher UUID (ptk_id).
+     */
+    public ?string $teacherId;
+
+    /**
+     * Assigned room UUID (id_ruang).
+     */
+    public ?string $roomId;
+
+    /**
+     * Study group name.
+     */
+    public string $name;
+
+    /**
+     * Grade level integer.
+     */
+    public ?int $grade;
+
+    /**
+     * Group type label (jenis_rombel_str).
+     */
+    public ?string $type;
+
+    /**
+     * Active semester ID (e.g., 20261).
+     */
+    public ?string $semester;
+
+    /**
+     * Moving class flag.
+     */
+    public bool $moving;
+
+    /**
+     * Sync status to Dapodik server.
+     */
+    public bool $synced;
+
+    /**
+     * Harvested courses for this group.
+     *
+     * @var list<Course>
+     */
+    public array $courses;
+
+    /**
+     * Harvested lessons for this group.
+     *
+     * @var list<Lesson>
+     */
+    public array $lessons;
+
+    /**
+     * Harvested members for this group.
+     *
+     * @var list<Member>
+     */
+    public array $members;
+
+    /**
+     * Additional group attributes and reference codes.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $attributes;
+
+    /**
+     * Create a new Group DTO instance.
+     *
+     * @param  list<Course>  $courses
+     * @param  list<Lesson>  $lessons
+     * @param  list<Member>  $members
+     * @param  array<string, mixed>|null  $attributes
+     */
+    public function __construct(
+        string $id,
+        ?string $teacherId,
+        ?string $roomId,
+        string $name,
+        ?int $grade,
+        ?string $type,
+        ?string $semester,
+        bool $moving,
+        bool $synced,
+        array $courses = [],
+        array $lessons = [],
+        array $members = [],
+        ?array $attributes = null,
+    ) {
+        $this->id = $id;
+        $this->teacherId = $teacherId;
+        $this->roomId = $roomId;
+        $this->name = $name;
+        $this->grade = $grade;
+        $this->type = $type;
+        $this->semester = $semester;
+        $this->moving = $moving;
+        $this->synced = $synced;
+        $this->courses = $courses;
+        $this->lessons = $lessons;
+        $this->members = $members;
+        $this->attributes = $attributes;
+    }
+
+    /**
+     * Build a Group DTO along with its nested courses, lessons, and members.
+     *
      * @param  array<string, mixed>  $row
      */
-    public static function fromArray(array $row): self
+    public static function fromArray(array $row): ?self
     {
-        $uuid = Normalize::text($row['rombongan_belajar_id'] ?? null) ?? '';
-        $room = Room::fromArray($row);
+        $id = Normalize::text($row['rombongan_belajar_id'] ?? null);
+        $name = Normalize::text($row['nama'] ?? null);
 
-        $members = [];
-        $rawMembers = $row['anggota_rombel'] ?? [];
-        if (is_array($rawMembers)) {
-            foreach ($rawMembers as $item) {
-                if (! is_array($item)) {
-                    continue;
-                }
-
-                $member = Member::fromArray($uuid, $item);
-                if ($member !== null) {
-                    $members[$member->pupil] = $member;
-                }
-            }
+        if ($id === null || $name === null) {
+            return null;
         }
 
-        $lessons = [];
         $courses = [];
+        $lessons = [];
         $rawLessons = $row['pembelajaran'] ?? [];
+
         if (is_array($rawLessons)) {
-            foreach ($rawLessons as $item) {
-                if (! is_array($item)) {
+            foreach ($rawLessons as $rawLesson) {
+                if (! is_array($rawLesson)) {
                     continue;
                 }
 
-                $lesson = Lesson::fromArray($uuid, $item);
-                if ($lesson !== null) {
-                    $lessons[$lesson->uuid] = $lesson;
-                }
-
-                $course = Course::fromArray($item);
+                $course = Course::fromArray($rawLesson);
                 if ($course !== null) {
                     $courses[$course->code] = $course;
                 }
+
+                $lesson = Lesson::fromArray($id, $rawLesson);
+                if ($lesson !== null) {
+                    $lessons[$lesson->id] = $lesson;
+                }
             }
         }
 
-        $codes = array_filter([
-            'type' => Normalize::text($row['jenis_rombel'] ?? null),
-            'curriculum' => Normalize::text($row['kurikulum_id'] ?? null),
-            'major' => Normalize::text($row['jurusan_id'] ?? null),
-            'grade' => Normalize::text($row['tingkat_pendidikan_id'] ?? null),
-        ], static fn (mixed $v): bool => $v !== null);
+        $members = [];
+        $rawMembers = $row['anggota_rombel'] ?? [];
+
+        if (is_array($rawMembers)) {
+            foreach ($rawMembers as $rawMember) {
+                if (! is_array($rawMember)) {
+                    continue;
+                }
+
+                $member = Member::fromArray($id, $rawMember);
+                if ($member !== null) {
+                    $members[$member->id] = $member;
+                }
+            }
+        }
 
         $attributes = array_filter([
             'curriculum' => Normalize::text($row['kurikulum_id_str'] ?? null),
             'major' => Normalize::text($row['jurusan_id_str'] ?? null),
-            'homeroom' => Normalize::upper($row['ptk_id_str'] ?? null),
-            'extracurricular' => Normalize::text($row['nm_ekskul'] ?? null),
-            'decree' => Normalize::text($row['sk_ekskul'] ?? null),
-            'codes' => $codes === [] ? null : $codes,
-        ], static fn (mixed $v): bool => $v !== null);
+            'codes' => array_filter([
+                'type' => Normalize::text($row['jenis_rombel'] ?? null),
+                'curriculum' => Normalize::text($row['kurikulum_id'] ?? null),
+                'major' => Normalize::text($row['jurusan_id'] ?? null),
+            ], static fn (mixed $value): bool => $value !== null),
+        ], static fn (mixed $value): bool => $value !== null && $value !== []);
 
         return new self(
-            uuid: $uuid,
-            staff: Normalize::text($row['ptk_id'] ?? null),
-            room: $room,
-            name: Normalize::text($row['nama'] ?? null) ?? $uuid,
+            id: $id,
+            teacherId: Normalize::text($row['ptk_id'] ?? null),
+            roomId: Normalize::text($row['id_ruang'] ?? null),
+            name: $name,
             grade: Normalize::int($row['tingkat_pendidikan_id'] ?? null),
             type: Normalize::text($row['jenis_rombel_str'] ?? null),
             semester: Normalize::text($row['semester_id'] ?? null),
             moving: Normalize::bool($row['moving_class'] ?? false),
             synced: Normalize::bool($row['is_sync_to_server'] ?? false),
-            members: array_values($members),
-            lessons: array_values($lessons),
             courses: array_values($courses),
-            attributes: $attributes,
+            lessons: array_values($lessons),
+            members: array_values($members),
+            attributes: $attributes === [] ? null : $attributes,
         );
     }
 
     /**
+     * Transform DTO into database column values for the groups table.
+     *
      * @return array<string, mixed>
      */
     public function toDatabase(): array
     {
         return [
-            'uuid' => $this->uuid,
-            'staff' => $this->staff,
-            'space' => $this->room?->uuid,
+            'id' => $this->id,
+            'teacher_id' => $this->teacherId,
+            'room_id' => $this->roomId,
             'name' => $this->name,
             'grade' => $this->grade,
             'type' => $this->type,
             'semester' => $this->semester,
             'moving' => $this->moving,
             'synced' => $this->synced,
-            'attributes' => $this->attributes === [] ? null : $this->attributes,
+            'attributes' => $this->attributes,
         ];
     }
 }

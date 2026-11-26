@@ -8,18 +8,37 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
     public function up(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
 
-        Schema::create($prefix.'rooms', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('uuid')->unique();
+        Schema::create($prefix.'rooms', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('code', 40)->nullable()->index();
             $table->string('name');
+            $table->string('kind_id', 30)->nullable()->index();
+            $table->string('kind', 100)->nullable()->index();
+            $table->unsignedSmallInteger('floor')->nullable();
+            $table->decimal('length', 8, 2)->nullable();
+            $table->decimal('width', 8, 2)->nullable();
+            $table->decimal('damage_score', 8, 2)->nullable();
+            $table->string('damage_status', 60)->nullable();
+            $table->boolean('synced')->default(false);
+            $table->jsonb('attributes')->nullable();
             $table->timestamps();
         });
     }
 
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
     public function down(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');

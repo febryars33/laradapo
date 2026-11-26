@@ -6,20 +6,29 @@ namespace Snairbef\Laradapo\Actions\Sync;
 
 use Illuminate\Support\Facades\DB;
 use Snairbef\Laradapo\Contracts\Transport;
-use Snairbef\Laradapo\Data\Account as AccountData;
 use Snairbef\Laradapo\Data\Staff as StaffData;
 use Snairbef\Laradapo\Events\Synced;
-use Snairbef\Laradapo\Models\Account as AccountModel;
 use Snairbef\Laradapo\Models\Staff as StaffModel;
 use Snairbef\Laradapo\Resources\Staff as StaffResource;
-use Snairbef\Laradapo\Support\Persist;
 
 final readonly class Staff
 {
-    public function __construct(
-        private Transport $transport,
-    ) {}
+    /**
+     * HTTP transport contract.
+     */
+    private Transport $transport;
 
+    /**
+     * Create a new Staff sync action.
+     */
+    public function __construct(Transport $transport)
+    {
+        $this->transport = $transport;
+    }
+
+    /**
+     * Synchronize GTK staff data from getGtk into database.
+     */
     public function execute(): int
     {
         $items = (new StaffResource($this->transport))->get();
@@ -30,33 +39,72 @@ final readonly class Staff
             return 0;
         }
 
-        $persist = new Persist;
+        $table = (new StaffModel)->getTable();
+        $chunkSize = max(1, (int) config('dapodik.chunk', 250));
+        $now = now();
 
-        $count = DB::transaction(function () use ($items, $persist): int {
-            $staffRows = $items->map(static fn (StaffData $staff): array => $staff->toDatabase());
+        $rows = $items
+            ->map(static function (StaffData $staff) use ($now): array {
+                $data = $staff->toDatabase();
 
-            $accountRows = $items
-                ->flatMap(static fn (StaffData $staff): array => $staff->accounts)
-                ->unique(static fn (AccountData $account): string => $account->uuid)
-                ->map(static fn (AccountData $account): array => $account->toDatabase())
-                ->values();
+                return [
+                    'id' => $data['id'],
+                    'assignment_id' => $data['assignment_id'],
+                    'name' => $data['name'],
+                    'gender' => $data['gender'],
+                    'birthplace' => $data['birthplace'],
+                    'birthdate' => $data['birthdate'],
+                    'religion' => $data['religion'],
+                    'nuptk' => $data['nuptk'],
+                    'nip' => $data['nip'],
+                    'nik' => $data['nik'],
+                    'type_id' => $data['type_id'],
+                    'type' => $data['type'],
+                    'position' => $data['position'],
+                    'employment_status' => $data['employment_status'],
+                    'phone' => $data['phone'],
+                    'email' => $data['email'],
+                    'active' => $data['active'],
+                    'synced' => $data['synced'],
+                    'attributes' => $data['attributes'] === null
+                        ? null
+                        : json_encode($data['attributes'], JSON_THROW_ON_ERROR),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            })
+            ->all();
 
-            $synced = $persist->upsert(
-                model: StaffModel::class,
-                rows: $staffRows,
-                unique: ['uuid'],
-                update: ['institution', 'name', 'email', 'phone', 'address', 'roles', 'synced', 'attributes'],
-                json: ['roles', 'attributes'],
-            );
+        $count = DB::transaction(static function () use ($table, $rows, $chunkSize): int {
+            foreach (array_chunk($rows, $chunkSize) as $chunk) {
+                DB::table($table)->upsert(
+                    $chunk,
+                    ['id'],
+                    [
+                        'assignment_id',
+                        'name',
+                        'gender',
+                        'birthplace',
+                        'birthdate',
+                        'religion',
+                        'nuptk',
+                        'nip',
+                        'nik',
+                        'type_id',
+                        'type',
+                        'position',
+                        'employment_status',
+                        'phone',
+                        'email',
+                        'active',
+                        'synced',
+                        'attributes',
+                        'updated_at',
+                    ],
+                );
+            }
 
-            $persist->upsert(
-                model: AccountModel::class,
-                rows: $accountRows,
-                unique: ['uuid'],
-                update: ['owner', 'institution', 'pupil', 'email', 'role', 'synced'],
-            );
-
-            return $synced;
+            return count($rows);
         });
 
         Synced::dispatch('staff', $count);

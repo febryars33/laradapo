@@ -13,10 +13,9 @@ final readonly class Student
      * @param  array<string, mixed>  $attributes
      */
     public function __construct(
-        public string $uuid,
-        public ?string $registration,
-        public ?string $classroom,
-        public ?string $member,
+        public string $id,
+        public ?string $registration_id,
+        public ?string $group_id,
         public string $name,
         public ?string $nisn,
         public ?string $nipd,
@@ -33,7 +32,7 @@ final readonly class Student
         public ?string $guardian,
         public ?int $grade,
         public ?string $semester,
-        public ?string $enrolled,
+        public ?string $enrolled_at,
         public ?string $origin,
         public bool $synced,
         public array $attributes = [],
@@ -44,7 +43,7 @@ final readonly class Student
      */
     public static function fromArray(array $row): self
     {
-        $uuid = Normalize::text($row['peserta_didik_id'] ?? null) ?? '';
+        $id = Normalize::text($row['peserta_didik_id'] ?? null) ?? '';
 
         $occupation = array_filter([
             'father' => Normalize::text($row['pekerjaan_ayah_id_str'] ?? null),
@@ -74,11 +73,10 @@ final readonly class Student
         ], static fn (mixed $v): bool => $v !== null);
 
         return new self(
-            uuid: $uuid,
-            registration: Normalize::text($row['registrasi_id'] ?? null),
-            classroom: Normalize::text($row['rombongan_belajar_id'] ?? null),
-            member: Normalize::text($row['anggota_rombel_id'] ?? null),
-            name: Normalize::upper($row['nama'] ?? null) ?? $uuid,
+            id: $id,
+            registration_id: Normalize::text($row['registrasi_id'] ?? null),
+            group_id: Normalize::text($row['rombongan_belajar_id'] ?? null),
+            name: Normalize::upper($row['nama'] ?? null) ?? $id,
             nisn: Normalize::text($row['nisn'] ?? null),
             nipd: Normalize::text($row['nipd'] ?? null),
             nik: Normalize::text($row['nik'] ?? null),
@@ -87,14 +85,14 @@ final readonly class Student
             birthdate: Normalize::text($row['tanggal_lahir'] ?? null),
             religion: Normalize::text($row['agama_id_str'] ?? null),
             address: Normalize::text($row['alamat_jalan'] ?? null),
-            phone: Normalize::text($row['nomor_telepon_seluler'] ?? null),
+            phone: Normalize::mobilePhone($row['nomor_telepon_seluler'] ?? null),
             email: Normalize::lower($row['email'] ?? null),
             father: Normalize::upper($row['nama_ayah'] ?? null),
             mother: Normalize::upper($row['nama_ibu'] ?? null),
             guardian: Normalize::upper($row['nama_wali'] ?? null),
             grade: Normalize::int($row['tingkat_pendidikan_id'] ?? null),
             semester: Normalize::text($row['semester_id'] ?? null),
-            enrolled: Normalize::text($row['tanggal_masuk_sekolah'] ?? null),
+            enrolled_at: Normalize::text($row['tanggal_masuk_sekolah'] ?? null),
             origin: Normalize::upper($row['sekolah_asal'] ?? null),
             synced: Normalize::bool($row['is_sync_to_server'] ?? false),
             attributes: $attributes,
@@ -107,10 +105,9 @@ final readonly class Student
     public function toDatabase(): array
     {
         return [
-            'uuid' => $this->uuid,
-            'registration' => $this->registration,
-            'classroom' => $this->classroom,
-            'member' => $this->member,
+            'id' => $this->id,
+            'registration_id' => $this->registration_id,
+            'group_id' => $this->group_id,
             'name' => $this->name,
             'nisn' => $this->nisn,
             'nipd' => $this->nipd,
@@ -127,7 +124,7 @@ final readonly class Student
             'guardian' => $this->guardian,
             'grade' => $this->grade,
             'semester' => $this->semester,
-            'enrolled' => $this->enrolled,
+            'enrolled_at' => $this->enrolled_at,
             'origin' => $this->origin,
             'synced' => $this->synced,
             'attributes' => $this->attributes === [] ? null : $this->attributes,

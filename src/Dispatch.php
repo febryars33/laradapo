@@ -4,43 +4,109 @@ declare(strict_types=1);
 
 namespace Snairbef\Laradapo;
 
-use Illuminate\Foundation\Bus\PendingDispatch;
-use Snairbef\Laradapo\Jobs\Sync\Groups;
-use Snairbef\Laradapo\Jobs\Sync\Schools;
-use Snairbef\Laradapo\Jobs\Sync\Staff;
-use Snairbef\Laradapo\Jobs\Sync\Students;
+use Snairbef\Laradapo\Jobs\SyncEntityJob;
 
 final readonly class Dispatch
 {
-    public function __construct(
-        private string $queue = 'default',
-    ) {}
+    /**
+     * Target queue name override.
+     */
+    private ?string $queue;
 
-    public function schools(): PendingDispatch
+    /**
+     * Create a new Dispatch helper instance.
+     */
+    public function __construct(?string $queue = null)
     {
-        return Schools::dispatch()->onQueue($this->queue);
+        $this->queue = $queue;
     }
 
-    public function staff(): PendingDispatch
+    /**
+     * Specify queue name for dispatched sync jobs.
+     */
+    public function on(string $queue): self
     {
-        return Staff::dispatch()->onQueue($this->queue);
+        return new self($queue);
     }
 
-    public function groups(): PendingDispatch
+    /**
+     * Resolve target queue name.
+     */
+    public function queue(): string
     {
-        return Groups::dispatch()->onQueue($this->queue);
+        if ($this->queue !== null && trim($this->queue) !== '') {
+            return $this->queue;
+        }
+
+        /** @var string $configured */
+        $configured = config('dapodik.queue', 'default');
+
+        return $configured;
     }
 
-    public function students(): PendingDispatch
+    /**
+     * Dispatch school sync job.
+     */
+    public function school(): void
     {
-        return Students::dispatch()->onQueue($this->queue);
+        $this->dispatchEntity('school');
     }
 
+    /**
+     * Dispatch rooms sync job.
+     */
+    public function rooms(): void
+    {
+        $this->dispatchEntity('rooms');
+    }
+
+    /**
+     * Dispatch staff sync job.
+     */
+    public function staff(): void
+    {
+        $this->dispatchEntity('staff');
+    }
+
+    /**
+     * Dispatch students sync job.
+     */
+    public function students(): void
+    {
+        $this->dispatchEntity('students');
+    }
+
+    /**
+     * Dispatch groups sync job.
+     */
+    public function groups(): void
+    {
+        $this->dispatchEntity('groups');
+    }
+
+    /**
+     * Dispatch accounts sync job.
+     */
+    public function accounts(): void
+    {
+        $this->dispatchEntity('accounts');
+    }
+
+    /**
+     * Dispatch all sync jobs in strict Master -> Child order.
+     */
     public function all(): void
     {
-        $this->schools();
-        $this->staff();
-        $this->groups();
-        $this->students();
+        foreach (['school', 'rooms', 'staff', 'students', 'groups', 'accounts'] as $entity) {
+            $this->dispatchEntity($entity);
+        }
+    }
+
+    /**
+     * Dispatch a single entity sync job onto the configured queue.
+     */
+    private function dispatchEntity(string $entity): void
+    {
+        SyncEntityJob::dispatch($entity)->onQueue($this->queue());
     }
 }

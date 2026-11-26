@@ -8,30 +8,71 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
     public function up(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
 
-        Schema::create($prefix.'groups', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('uuid')->unique();
-            $table->uuid('staff')->nullable()->index();
-            $table->uuid('space')->nullable()->index();
+        Schema::create($prefix.'groups', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('teacher_id')->nullable()->index();
+            $table->uuid('room_id')->nullable()->index();
             $table->string('name');
-            $table->smallInteger('grade')->nullable()->index();
-            $table->string('type', 50)->nullable()->index();
+            $table->unsignedSmallInteger('grade')->nullable()->index();
+            $table->string('type', 60)->nullable()->index();
             $table->string('semester', 10)->nullable()->index();
             $table->boolean('moving')->default(false);
             $table->boolean('synced')->default(false);
             $table->jsonb('attributes')->nullable();
             $table->timestamps();
         });
+
+        Schema::create($prefix.'courses', static function (Blueprint $table): void {
+            $table->string('code', 30)->primary();
+            $table->string('name');
+            $table->timestamps();
+        });
+
+        Schema::create($prefix.'lessons', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('group_id')->index();
+            $table->string('course_code', 30)->nullable()->index();
+            $table->uuid('teacher_id')->nullable()->index();
+            $table->uuid('parent_id')->nullable()->index();
+            $table->string('name');
+            $table->unsignedSmallInteger('hours')->default(0);
+            $table->string('status', 60)->nullable();
+            $table->boolean('synced')->default(false);
+            $table->jsonb('attributes')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create($prefix.'members', static function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('group_id')->index();
+            $table->uuid('student_id')->index();
+            $table->string('admission', 60)->nullable();
+            $table->boolean('synced')->default(false);
+            $table->timestamps();
+        });
     }
 
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
     public function down(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
 
+        Schema::dropIfExists($prefix.'members');
+        Schema::dropIfExists($prefix.'lessons');
+        Schema::dropIfExists($prefix.'courses');
         Schema::dropIfExists($prefix.'groups');
     }
 };

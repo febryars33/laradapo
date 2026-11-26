@@ -8,25 +8,46 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
     public function up(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
 
-        Schema::create($prefix.'staff', function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('uuid')->unique();
-            $table->uuid('institution')->nullable()->index();
-            $table->string('name');
-            $table->string('email')->nullable()->index();
-            $table->string('phone', 30)->nullable();
-            $table->text('address')->nullable();
-            $table->jsonb('roles')->nullable();
-            $table->boolean('synced')->default(false);
-            $table->jsonb('attributes')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable($prefix.'staff')) {
+            Schema::create($prefix.'staff', static function (Blueprint $table): void {
+                $table->uuid('id')->primary();
+                $table->uuid('assignment_id')->nullable()->index();
+                $table->string('name');
+                $table->enum('gender', ['male', 'female'])->nullable()->index();
+                $table->string('birthplace')->nullable();
+                $table->date('birthdate')->nullable();
+                $table->string('religion', 50)->nullable();
+                $table->string('nuptk', 30)->nullable()->index();
+                $table->string('nip', 30)->nullable()->index();
+                $table->string('nik', 30)->nullable()->index();
+                $table->string('type_id', 20)->nullable()->index();
+                $table->string('type', 60)->nullable()->index();
+                $table->string('position', 120)->nullable();
+                $table->string('employment_status', 80)->nullable();
+                $table->string('phone', 30)->nullable();
+                $table->string('email')->nullable();
+                $table->boolean('active')->default(true);
+                $table->boolean('synced')->default(false);
+                $table->jsonb('attributes')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
     public function down(): void
     {
         $prefix = (string) config('dapodik.prefix', 'dapodik_');
